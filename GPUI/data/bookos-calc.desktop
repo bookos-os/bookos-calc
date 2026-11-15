@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Calculator
+Name[es]=Calculadora
+GenericName=Calculator
+GenericName[es]=Calculadora
+Comment=Standard and scientific calculator with currency and unit conversion
+Comment[es]=Calculadora estándar y científica con conversión de divisas y unidades
+Exec=bookos-calc
+Icon=bookos-calc
+StartupWMClass=bookos-calc
+Terminal=false
+Type=Application
+Categories=Utility;Calculator;
+StartupNotify=true

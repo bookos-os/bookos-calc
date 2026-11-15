@@ -1,0 +1,16 @@
+feature,area,priority,original,clone,notes
+Operaciones y precedencia,estándar,must,yes,yes,Motor y ventana real comprobados
+Repetir igual y deshacer operador,estándar,must,yes,yes,Pruebas del motor
+Funciones y constantes,científica,must,yes,yes,Parser probado y seno verificado mediante botones
+Grados y radianes,científica,must,yes,yes,Pruebas del motor
+Copiar y pegar,interacción,must,yes,yes,Copia a wl-paste y pegado desde wl-copy comprobados
+Tasas manuales y conversión,divisas,must,yes,yes,100 USD a 92 EUR observado
+Añadir editar y borrar divisas,divisas,must,yes,yes,Eventos reales y cambios persistidos comprobados
+Seis categorías de unidades,unidades,must,yes,yes,Factores probados y temperatura observada
+Historial compatible y 50 entradas,datos,must,yes,yes,Formato y límite probados; recuperación por clic y borrado comprobados
+Precisión y miles,ajustes,must,yes,yes,Formato probado y controles presentes
+Sonido,ajustes,should,yes,yes,Señal PCM validada y reproducción real mediante PipeWire sin errores
+Idioma automático castellano e inglés,sistema,must,yes,yes,Pruebas de prioridad y pantallas reales en ambos idiomas
+Tema y paleta compartida,sistema,must,yes,yes,Claros y oscuros inspeccionados con fallback y paleta real de Settings
+Pantalla completa y controles,ventana,must,yes,yes,F11 y Escape; maximizar restaurar y minimizar comprobados
+Distribución en tamaños pequeño y grande,ventana,must,yes,yes,Inspección de 340x560 y 900x720

@@ -1,0 +1,371 @@
+{
+  "rates": {
+    "USD": {
+      "name": "Dólar estadounidense",
+      "rate": 1,
+      "en": "US dollar"
+    },
+    "EUR": {
+      "name": "Euro",
+      "rate": 0.92,
+      "en": "Euro"
+    },
+    "GBP": {
+      "name": "Libra esterlina",
+      "rate": 0.79,
+      "en": "Pound sterling"
+    },
+    "JPY": {
+      "name": "Yen japonés",
+      "rate": 157,
+      "en": "Japanese yen"
+    },
+    "MXN": {
+      "name": "Peso mexicano",
+      "rate": 17.2,
+      "en": "Mexican peso"
+    },
+    "ARS": {
+      "name": "Peso argentino",
+      "rate": 1180,
+      "en": "Argentine peso"
+    },
+    "CLP": {
+      "name": "Peso chileno",
+      "rate": 970,
+      "en": "Chilean peso"
+    },
+    "COP": {
+      "name": "Peso colombiano",
+      "rate": 4100,
+      "en": "Colombian peso"
+    },
+    "BRL": {
+      "name": "Real brasileño",
+      "rate": 5.6,
+      "en": "Brazilian real"
+    },
+    "CAD": {
+      "name": "Dólar canadiense",
+      "rate": 1.37,
+      "en": "Canadian dollar"
+    },
+    "CHF": {
+      "name": "Franco suizo",
+      "rate": 0.88,
+      "en": "Swiss franc"
+    },
+    "CNY": {
+      "name": "Yuan chino",
+      "rate": 7.25,
+      "en": "Chinese yuan"
+    },
+    "AUD": {
+      "name": "Dólar australiano",
+      "rate": 1.52,
+      "en": "Australian dollar"
+    }
+  },
+  "units": {
+    "length": {
+      "label": "Longitud",
+      "base": "m",
+      "items": [
+        {
+          "code": "mm",
+          "name": "Milímetros",
+          "f": 0.001,
+          "en": "Millimetres"
+        },
+        {
+          "code": "cm",
+          "name": "Centímetros",
+          "f": 0.01,
+          "en": "Centimetres"
+        },
+        {
+          "code": "m",
+          "name": "Metros",
+          "f": 1,
+          "en": "Metres"
+        },
+        {
+          "code": "km",
+          "name": "Kilómetros",
+          "f": 1000,
+          "en": "Kilometres"
+        },
+        {
+          "code": "in",
+          "name": "Pulgadas",
+          "f": 0.0254,
+          "en": "Inches"
+        },
+        {
+          "code": "ft",
+          "name": "Pies",
+          "f": 0.3048,
+          "en": "Feet"
+        },
+        {
+          "code": "yd",
+          "name": "Yardas",
+          "f": 0.9144,
+          "en": "Yards"
+        },
+        {
+          "code": "mi",
+          "name": "Millas",
+          "f": 1609.344,
+          "en": "Miles"
+        },
+        {
+          "code": "nmi",
+          "name": "Millas náuticas",
+          "f": 1852,
+          "en": "Nautical miles"
+        }
+      ],
+      "en": "Length"
+    },
+    "mass": {
+      "label": "Masa",
+      "base": "kg",
+      "items": [
+        {
+          "code": "mg",
+          "name": "Miligramos",
+          "f": 0.000001,
+          "en": "Milligrams"
+        },
+        {
+          "code": "g",
+          "name": "Gramos",
+          "f": 0.001,
+          "en": "Grams"
+        },
+        {
+          "code": "kg",
+          "name": "Kilogramos",
+          "f": 1,
+          "en": "Kilograms"
+        },
+        {
+          "code": "t",
+          "name": "Toneladas",
+          "f": 1000,
+          "en": "Tonnes"
+        },
+        {
+          "code": "oz",
+          "name": "Onzas",
+          "f": 0.0283495,
+          "en": "Ounces"
+        },
+        {
+          "code": "lb",
+          "name": "Libras",
+          "f": 0.453592,
+          "en": "Pounds"
+        },
+        {
+          "code": "st",
+          "name": "Stones",
+          "f": 6.35029,
+          "en": "Stones"
+        }
+      ],
+      "en": "Mass"
+    },
+    "temperature": {
+      "label": "Temperatura",
+      "base": "C",
+      "items": [
+        {
+          "code": "C",
+          "name": "Celsius",
+          "en": "Celsius",
+          "f": 1
+        },
+        {
+          "code": "F",
+          "name": "Fahrenheit",
+          "en": "Fahrenheit",
+          "f": 1
+        },
+        {
+          "code": "K",
+          "name": "Kelvin",
+          "en": "Kelvin",
+          "f": 1
+        }
+      ],
+      "en": "Temperature"
+    },
+    "volume": {
+      "label": "Volumen",
+      "base": "L",
+      "items": [
+        {
+          "code": "ml",
+          "name": "Mililitros",
+          "f": 0.001,
+          "en": "Millilitres"
+        },
+        {
+          "code": "cl",
+          "name": "Centilitros",
+          "f": 0.01,
+          "en": "Centilitres"
+        },
+        {
+          "code": "L",
+          "name": "Litros",
+          "f": 1,
+          "en": "Litres"
+        },
+        {
+          "code": "m3",
+          "name": "Metros cúbicos",
+          "f": 1000,
+          "en": "Cubic metres"
+        },
+        {
+          "code": "tsp",
+          "name": "Cucharaditas",
+          "f": 0.00492892,
+          "en": "Teaspoons"
+        },
+        {
+          "code": "tbsp",
+          "name": "Cucharadas",
+          "f": 0.0147868,
+          "en": "Tablespoons"
+        },
+        {
+          "code": "cup",
+          "name": "Tazas (US)",
+          "f": 0.236588,
+          "en": "Cups (US)"
+        },
+        {
+          "code": "pt",
+          "name": "Pintas (US)",
+          "f": 0.473176,
+          "en": "Pints (US)"
+        },
+        {
+          "code": "gal",
+          "name": "Galones (US)",
+          "f": 3.78541,
+          "en": "Gallons (US)"
+        }
+      ],
+      "en": "Volume"
+    },
+    "area": {
+      "label": "Área",
+      "base": "m2",
+      "items": [
+        {
+          "code": "mm2",
+          "name": "Milímetros²",
+          "f": 0.000001,
+          "en": "Square millimetres"
+        },
+        {
+          "code": "cm2",
+          "name": "Centímetros²",
+          "f": 0.0001,
+          "en": "Square centimetres"
+        },
+        {
+          "code": "m2",
+          "name": "Metros²",
+          "f": 1,
+          "en": "Square metres"
+        },
+        {
+          "code": "ha",
+          "name": "Hectáreas",
+          "f": 10000,
+          "en": "Hectares"
+        },
+        {
+          "code": "km2",
+          "name": "Kilómetros²",
+          "f": 1000000,
+          "en": "Square kilometres"
+        },
+        {
+          "code": "in2",
+          "name": "Pulgadas²",
+          "f": 0.00064516,
+          "en": "Square inches"
+        },
+        {
+          "code": "ft2",
+          "name": "Pies²",
+          "f": 0.092903,
+          "en": "Square feet"
+        },
+        {
+          "code": "ac",
+          "name": "Acres",
+          "f": 4046.86,
+          "en": "Acres"
+        }
+      ],
+      "en": "Area"
+    },
+    "time": {
+      "label": "Tiempo",
+      "base": "s",
+      "items": [
+        {
+          "code": "ms",
+          "name": "Milisegundos",
+          "f": 0.001,
+          "en": "Milliseconds"
+        },
+        {
+          "code": "s",
+          "name": "Segundos",
+          "f": 1,
+          "en": "Seconds"
+        },
+        {
+          "code": "min",
+          "name": "Minutos",
+          "f": 60,
+          "en": "Minutes"
+        },
+        {
+          "code": "h",
+          "name": "Horas",
+          "f": 3600,
+          "en": "Hours"
+        },
+        {
+          "code": "d",
+          "name": "Días",
+          "f": 86400,
+          "en": "Days"
+        },
+        {
+          "code": "wk",
+          "name": "Semanas",
+          "f": 604800,
+          "en": "Weeks"
+        },
+        {
+          "code": "yr",
+          "name": "Años",
+          "f": 31557600,
+          "en": "Years"
+        }
+      ],
+      "en": "Time"
+    }
+  }
+}

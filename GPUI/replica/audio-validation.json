@@ -1,0 +1,13 @@
+{
+  "fecha": "2026-10-31",
+  "frecuencia_muestreo_hz": 48000,
+  "canales": 1,
+  "muestras": 4320,
+  "bytes_por_muestra": 2,
+  "pico_pcm": 1900,
+  "reproduccion_pipewire": {
+    "salida": 0,
+    "error": "",
+    "bytes": 8684
+  }
+}
