@@ -11,11 +11,20 @@ use bookos_ui::{
     icono, menu, toast, ventana,
 };
 use gpui::{
-    Animation, AnimationExt, AnyElement, ClickEvent, Context, Entity, FocusHandle, Focusable,
-    FontWeight, KeyDownEvent, MouseButton, Pixels, Point, SharedString, Window, div, point,
-    prelude::*, px,
+    Animation, AnimationExt, AnyElement, ClickEvent, Context, Decorations, Entity, FocusHandle,
+    Focusable, FontWeight, KeyDownEvent, MouseButton, Pixels, Point, SharedString, Window, div,
+    point, prelude::*, px,
 };
 use std::time::Duration;
+
+const ALTO_BARRA: f32 = 42.;
+const GROSOR_MARCO: f32 = 1.;
+
+fn marco_propio(w: &Window) -> bool {
+    !w.is_maximized()
+        && !w.is_fullscreen()
+        && matches!(w.window_decorations(), Decorations::Client { tiling } if !tiling.is_tiled())
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Pagina {
@@ -44,6 +53,7 @@ pub struct Vista {
     calculadora: Calculadora,
     cientifica: Cientifica,
     foco: FocusHandle,
+    foco_maximizar: FocusHandle,
     menu: Option<Menu<Accion>>,
     toast: Option<Toast>,
     error: Option<String>,
@@ -87,6 +97,7 @@ impl Vista {
             calculadora: Calculadora::nueva(),
             cientifica: Cientifica::nueva(),
             foco,
+            foco_maximizar: cx.focus_handle().tab_stop(true),
             menu: None,
             toast: None,
             error: error.map(|e| {
@@ -420,10 +431,17 @@ impl Vista {
         accion: fn(&mut Self, &mut Window, &mut Context<Self>),
     ) -> AnyElement {
         let tm = self.tema;
+        let reposo = if activo { tm.win.blend(tm.hov) } else { tm.win };
+        let colores = ColoresBoton::neutro(
+            tm,
+            reposo,
+            if activo { tm.blue } else { tm.tx.opacity(0.55) },
+            3.,
+        );
         div()
             .id(id)
-            .focusable()
-            .focus_visible(move |s| s.bg(tm.hov))
+            .tab_index(0)
+            .focus_visible(move |s| s.border_2().border_color(tm.tx))
             .size(px(28.))
             .flex_none()
             .rounded(px(6.))
@@ -431,18 +449,12 @@ impl Vista {
             .items_center()
             .justify_center()
             .cursor_pointer()
-            .bg(if activo {
-                tm.hov
-            } else {
-                gpui::transparent_black()
-            })
-            .hover(move |s| s.bg(tm.hov))
+            .bg(colores.reposo)
+            .when(activo, |d| d.border_1().border_color(colores.tinta))
+            .hover(move |s| s.bg(colores.encima))
+            .active(move |s| s.bg(colores.pulsado))
             .tooltip(move |_, cx| cx.new(|_| Ayuda(etiqueta, tm)).into())
-            .child(icono(
-                nombre,
-                16.,
-                if activo { tm.blue } else { tm.tx.opacity(0.55) },
-            ))
+            .child(icono(nombre, 16., colores.tinta))
             .on_click(cx.listener(move |v, _, w, cx| accion(v, w, cx)))
             .into_any_element()
     }
@@ -465,11 +477,31 @@ impl Vista {
                   svg: &'static str,
                   cerrar: bool,
                   etiqueta: &'static str,
+                  foco: Option<&FocusHandle>,
                   accion: fn(&mut Window)| {
             let grupo: SharedString = format!("wm-{id}").into();
-            div()
-                .id(id)
+            let encima = tm
+                .win
+                .blend(tm.tx.opacity(if tm.oscuro { 0.17 } else { 0.14 }));
+            let pulsado = tm.win.blend(tm.tx.opacity(0.22));
+            let tinta = tinta_legible(
+                tm.tx
+                    .opacity(if w.is_window_active() { 0.55 } else { 0.30 }),
+                tm.tx.opacity(0.55),
+                &[tm.win, encima, pulsado],
+                3.,
+            );
+            let pulsado_cerrar = tm.red.blend(tm.act);
+            let tinta_cerrar = tinta_legible(gpui::white(), tm.tx, &[tm.red, pulsado_cerrar], 3.);
+            let boton = div().id(id).tab_index(0);
+            let boton = if let Some(foco) = foco {
+                boton.track_focus(foco)
+            } else {
+                boton
+            };
+            boton
                 .group(grupo.clone())
+                .focus_visible(move |s| s.border_2().border_color(tm.tx))
                 .size(px(28.))
                 .flex_none()
                 .rounded(px(6.))
@@ -477,38 +509,24 @@ impl Vista {
                 .items_center()
                 .justify_center()
                 .cursor_pointer()
-                .hover(move |s| {
-                    s.bg(if cerrar {
-                        tm.red
-                    } else {
-                        tm.tx.opacity(if tm.oscuro { 0.17 } else { 0.14 })
-                    })
-                })
+                .hover(move |s| s.bg(if cerrar { tm.red } else { encima }))
+                .active(move |s| s.bg(if cerrar { pulsado_cerrar } else { pulsado }))
                 .tooltip(move |_, cx| cx.new(|_| Ayuda(etiqueta, tm)).into())
-                .child(
-                    icono(
-                        svg,
-                        16.,
-                        tm.tx
-                            .opacity(if w.is_window_active() { 0.55 } else { 0.30 }),
-                    )
-                    .group_hover(grupo, move |s| {
-                        s.text_color(if cerrar { gpui::white() } else { tm.tx })
-                    }),
-                )
+                .child(icono(svg, 16., tinta).group_hover(grupo, move |s| {
+                    s.text_color(if cerrar { tinta_cerrar } else { tinta })
+                }))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |_, w, _| accion(w))
         };
         div()
             .id("cabecera-calculadora")
-            .absolute()
-            .top(px(1.))
-            .left(px(1.))
-            .right(px(1.))
-            .h(px(41.))
+            .relative()
+            .flex_none()
+            .h(px(ALTO_BARRA))
             .px(px(6.))
-            .rounded_t(px(20.))
-            .bg(tm.bg)
+            .when(w.is_fullscreen(), |d| {
+                d.absolute().top_0().left_0().right_0().bg(tm.win)
+            })
             .flex()
             .items_center()
             .on_mouse_down(MouseButton::Left, |e, w, _| {
@@ -539,12 +557,11 @@ impl Vista {
                     .gap(px(6.))
                     .flex_1()
                     .min_w_0()
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(
                         div()
                             .id("modo")
-                            .focusable()
-                            .focus_visible(move |s| s.bg(tm.hov))
+                            .tab_index(0)
+                            .focus_visible(move |s| s.border_2().border_color(tm.tx))
                             .ml(px(6.))
                             .px(px(9.))
                             .py(px(4.))
@@ -558,8 +575,10 @@ impl Vista {
                             .gap(px(5.))
                             .child(self.estado.settings.mode.titulo(self.idioma))
                             .child(icono("chevron", 11., tm.tx2))
-                            .on_click(cx.listener(|v, e: &ClickEvent, _, cx| {
-                                v.abrir_modos(point(e.position().x, px(42.)), cx);
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .on_click(cx.listener(|v, e: &ClickEvent, w, cx| {
+                                let borde = if marco_propio(w) { GROSOR_MARCO } else { 0. };
+                                v.abrir_modos(point(e.position().x, px(ALTO_BARRA + borde)), cx);
                             })),
                     ),
             )
@@ -567,7 +586,7 @@ impl Vista {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(1.))
+                    .gap(px(4.))
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(self.boton_icono(
                         "ajustes",
@@ -615,7 +634,7 @@ impl Vista {
                     ))
                     .child(
                         div()
-                            .ml(px(4.))
+                            .ml(px(8.))
                             .flex()
                             .gap(px(4.))
                             .child(wm(
@@ -623,17 +642,24 @@ impl Vista {
                                 "ventana-minimizar",
                                 false,
                                 self.t("Minimizar", "Minimize"),
+                                None,
                                 |w| w.minimize_window(),
                             ))
                             .child(wm(
-                                "maximizar",
+                                if maximizada { "restaurar" } else { "maximizar" },
                                 if maximizada {
                                     "ventana-restaurar"
                                 } else {
                                     "ventana-maximizar"
                                 },
                                 false,
-                                self.t("Maximizar", "Maximize"),
+                                if maximizada {
+                                    self.t("Restaurar", "Restore")
+                                } else {
+                                    self.t("Maximizar", "Maximize")
+                                },
+                                // La ayuda pertenece al estado visible y el foco al control.
+                                Some(&self.foco_maximizar),
                                 |w| w.zoom_window(),
                             ))
                             .child(wm(
@@ -641,6 +667,7 @@ impl Vista {
                                 "ventana-cerrar",
                                 true,
                                 self.t("Cerrar", "Close"),
+                                None,
                                 |w| w.remove_window(),
                             )),
                     ),
@@ -650,55 +677,39 @@ impl Vista {
     fn calculo(&self, w: &Window, cx: &Context<Self>) -> AnyElement {
         let cientifica = self.estado.settings.mode == Modo::Scientific;
         let vp = w.viewport_size();
-        let ancho = f32::from(vp.width);
-        let alto = f32::from(vp.height) - if w.is_fullscreen() { 0. } else { 42. };
-        let grande = ancho >= 700. && alto + 42. >= 680.;
-        let margen = if grande { 28. } else { 20. };
-        let superior = if grande { 14. } else { 8. };
-        let inferior = if grande { 24. } else { 22. };
-        let hueco = alto - superior - inferior;
-        let ancho_util = ancho - 2. * margen;
-        let k = 84f32
-            .min((ancho_util - 30.) / 4.)
-            .min((hueco - 114.) / 5.76)
-            .max(24.);
-        let gap = if cientifica {
-            7.
-        } else if grande && ancho >= 1500. && alto + 42. >= 900. {
-            14.
-        } else if grande && ancho >= 1100. && alto + 42. >= 780. {
-            12.
+        let marco = if marco_propio(w) {
+            2. * GROSOR_MARCO
         } else {
-            10.
+            0.
         };
-        let filas = if cientifica { 7. } else { 5. };
-        let altura_tecla = if cientifica {
-            48f32.min((hueco - 189.) / 7.).max(24.)
-        } else if grande {
-            if ancho >= 1500. && alto + 42. >= 900. {
-                84.
-            } else if ancho >= 1100. && alto + 42. >= 780. {
-                76.
-            } else {
-                68.
-            }
+        let barra = if w.is_fullscreen() { 0. } else { ALTO_BARRA };
+        let ancho = f32::from(vp.width) - marco;
+        let alto = f32::from(vp.height) - marco - barra;
+        let margen = 16.;
+        let gap = if cientifica { 7. } else { 10. };
+        // En una ventana alta cabe un teclado mayor sin estirar las teclas a lo ancho.
+        let (columnas, filas, tecla_max) = if cientifica {
+            (6., 7., (alto * 0.10).clamp(64., 80.))
         } else {
-            k
+            (4., 5., (alto * 0.13).clamp(84., 108.))
         };
-        let altura_tecla = if grande && cientifica {
-            84f32.min((hueco - 304.) / 7.).max(24.)
+        let hueco_horizontal = (columnas - 1.) * gap;
+        let hueco_vertical = (filas - 1.) * gap;
+        let ancho_disponible = (ancho - 2. * margen - hueco_horizontal) / columnas;
+        // Reserva espacio para las dos líneas del visor antes de repartir el alto.
+        // Si el compositor concede menos del mínimo, se desplaza el teclado entero.
+        let altura_tecla = ((alto - 2. * margen - 112. - 14. - hueco_vertical) / filas)
+            .clamp(44., tecla_max)
+            .min(ancho_disponible.max(44.));
+        let ancho_tecla = if cientifica {
+            ancho_disponible.min(altura_tecla * 1.125)
         } else {
-            altura_tecla
+            ancho_disponible.min(altura_tecla)
         };
-        let ancho_marco = if grande {
-            ancho_util
-        } else if cientifica {
-            ancho_util.min(680.)
-        } else {
-            4. * k + 30.
-        };
-        let ancho_tecla = (ancho_marco - (if cientifica { 5. } else { 3. }) * gap)
-            / (if cientifica { 6. } else { 4. });
+        let ancho_marco = columnas * ancho_tecla + hueco_horizontal;
+        let alto_teclado = filas * altura_tecla + hueco_vertical;
+        let alto_visor = (alto - 2. * margen - alto_teclado - 14.).clamp(112., 156.);
+        let superior = ((alto - alto_visor - 14. - alto_teclado) * 0.5).max(margen);
         let tm = self.tema;
         let resultado = motor::miles(self.resultado(), self.estado.settings.thousands);
         let expresion = if cientifica {
@@ -706,19 +717,12 @@ impl Vista {
         } else {
             self.calculadora.expresion.clone()
         };
-        let base = if grande {
-            120f32.min((alto + 42.) * 0.16)
-        } else if cientifica {
-            57.6
-        } else {
-            k * 0.72
-        };
         let fuente = if resultado.len() > 14 {
-            base * 0.5833
+            30.
         } else if resultado.len() > 10 {
-            base * 0.7639
+            40.
         } else {
-            base
+            52.
         };
         let estandar: &[&[&str]] = &[
             &["C", "±", "%", "÷"],
@@ -737,37 +741,38 @@ impl Vista {
             &["ans", "0", "ee", "00", "="],
         ];
         let filas_teclas = if cientifica { cientifico } else { estandar };
+        let acento = ColoresBoton::acento(tm);
+        let numero = ColoresBoton::neutro(tm, tm.card, tm.tx, 4.5);
+        let funcion_especial =
+            ColoresBoton::neutro(tm, tm.card.blend(tm.blue.opacity(0.08)), tm.blue, 4.5);
+        let borrar = ColoresBoton::neutro(tm, tm.card, tm.red, 3.);
+        let escala_glifo = (altura_tecla / if cientifica { 64. } else { 84. }).clamp(1., 1.2);
         div()
+            .id("area-calculo")
             .size_full()
+            .overflow_y_scroll()
             .px(px(margen))
             .pt(px(superior))
-            .pb(px(inferior))
+            .pb(px(margen))
             .flex()
+            .flex_col()
             .items_center()
-            .justify_center()
             .child(
                 div()
                     .w(px(ancho_marco))
-                    .h_full()
-                    .max_h(px(if cientifica {
-                        780.
-                    } else if grande {
-                        hueco
-                    } else {
-                        720.
-                    }))
+                    .flex_none()
                     .flex()
                     .flex_col()
                     .child(
                         div()
-                            .flex_1()
-                            .min_h_0()
-                            .mb(px(if grande { 16. } else { 14. }))
+                            .h(px(alto_visor))
+                            .flex_none()
+                            .mb(px(14.))
                             .rounded(px(22.))
                             .bg(tm.card)
-                            .px(px(if grande { 22. } else { 20. }))
+                            .px(px(20.))
                             .pt(px(12.))
-                            .pb(px(if grande { 20. } else { 14. }))
+                            .pb(px(14.))
                             .flex()
                             .flex_col()
                             .justify_end()
@@ -780,11 +785,7 @@ impl Vista {
                                     .w_full()
                                     .overflow_x_scroll()
                                     .text_right()
-                                    .text_size(px(if grande {
-                                        26f32.min((alto + 42.) * 0.03)
-                                    } else {
-                                        18.
-                                    }))
+                                    .text_size(px(18.))
                                     .text_color(tm.tx2)
                                     .font_weight(FontWeight::MEDIUM)
                                     .min_h(px(24.))
@@ -818,7 +819,7 @@ impl Vista {
                             .flex()
                             .flex_col()
                             .gap(px(gap))
-                            .h(px(filas * altura_tecla + (filas - 1.) * gap))
+                            .h(px(alto_teclado))
                             .children(filas_teclas.iter().enumerate().map(|(fila, teclas)| {
                                 div().flex().gap(px(gap)).h(px(altura_tecla)).children(
                                     teclas.iter().enumerate().map(|(col, &k)| {
@@ -841,16 +842,16 @@ impl Vista {
                                         } else {
                                             matches!(k, "C" | "±" | "%")
                                         };
-                                        let seleccionado = k == "="
-                                            || (!cientifica && self.calculadora.operador_activo(k));
-                                        let color = if seleccionado {
-                                            tm.on_accent
+                                        let seleccionado =
+                                            !cientifica && self.calculadora.operador_activo(k);
+                                        let colores = if k == "=" || seleccionado {
+                                            acento
                                         } else if k == "borrar" {
-                                            tm.red
+                                            borrar
                                         } else if operador || funcion {
-                                            tm.blue
+                                            funcion_especial
                                         } else {
-                                            tm.tx
+                                            numero
                                         };
                                         let texto = match k {
                                             "deg" => self.estado.settings.angle_unit.to_uppercase(),
@@ -863,9 +864,12 @@ impl Vista {
                                         };
                                         div()
                                             .id(("tecla", fila * 6 + col))
-                                            .focusable()
+                                            .tab_index(0)
                                             .focus_visible(move |s| {
-                                                s.border_2().border_color(tm.blue)
+                                                s.border_2().border_color(colores.tinta)
+                                            })
+                                            .when(seleccionado, |d| {
+                                                d.border_1().border_color(colores.tinta)
                                             })
                                             .w(px(if cientifica && k == "=" {
                                                 ancho_tecla * 2. + gap
@@ -874,29 +878,19 @@ impl Vista {
                                             }))
                                             .h(px(altura_tecla))
                                             .flex_none()
-                                            .rounded(px(if grande {
-                                                if ancho >= 1500. {
-                                                    22.
-                                                } else if ancho >= 1100. {
-                                                    20.
-                                                } else {
-                                                    18.
-                                                }
-                                            } else {
-                                                999.
-                                            }))
-                                            .bg(if seleccionado { tm.blue } else { tm.card })
-                                            .text_color(color)
+                                            .rounded_full()
+                                            .bg(colores.reposo)
+                                            .text_color(colores.tinta)
                                             .flex()
                                             .items_center()
                                             .justify_center()
                                             .cursor_pointer()
-                                            .font_weight(if operador || k == "=" {
+                                            .font_weight(if operador || funcion || k == "=" {
                                                 FontWeight::SEMIBOLD
                                             } else {
                                                 FontWeight::MEDIUM
                                             })
-                                            .text_size(px(if cientifica {
+                                            .text_size(px((if cientifica {
                                                 if operador || k == "=" {
                                                     18.
                                                 } else if funcion {
@@ -904,28 +898,29 @@ impl Vista {
                                                 } else {
                                                     16.
                                                 }
-                                            } else if grande {
-                                                if k == "=" { 24. } else { 20. }
+                                            } else if k == "=" {
+                                                26.
+                                            } else if operador {
+                                                24.
                                             } else {
-                                                k_len_tamano(k, ancho_tecla)
-                                            }))
-                                            .hover(move |s| {
-                                                s.bg(if seleccionado {
-                                                    tm.blue.opacity(0.90)
-                                                } else {
-                                                    bookos_ui::tema::mezclar(tm.card, tm.tx, 0.92)
-                                                })
-                                            })
-                                            .active(move |s| s.bg(tm.act))
-                                            .on_click(cx.listener(move |v, _, w, cx| {
-                                                v.foco.focus(w, cx);
-                                                v.pulsar(k, cx);
-                                            }))
+                                                22.
+                                            }) * escala_glifo))
+                                            .hover(move |s| s.bg(colores.encima))
+                                            .active(move |s| s.bg(colores.pulsado))
+                                            .on_click(cx.listener(
+                                                move |v, e: &ClickEvent, w, cx| {
+                                                    if matches!(e, ClickEvent::Mouse(_)) {
+                                                        v.foco.focus(w, cx);
+                                                    }
+                                                    v.pulsar(k, cx);
+                                                },
+                                            ))
                                             .child(if k == "borrar" {
                                                 icono(
                                                     "borrar",
-                                                    if cientifica { 18. } else { 20. },
-                                                    color,
+                                                    (if cientifica { 18. } else { 20. })
+                                                        * escala_glifo,
+                                                    colores.tinta,
                                                 )
                                                 .into_any_element()
                                             } else {
@@ -1819,16 +1814,89 @@ fn tecla_calculadora<'a>(tecla: &'a str, caracter: Option<&'a str>) -> &'a str {
     }
 }
 
-fn k_len_tamano(k: &str, ancho: f32) -> f32 {
-    ancho
-        * if k == "=" {
-            0.34
-        } else if matches!(k, "+" | "−" | "×" | "÷") {
-            0.32
-        } else {
-            0.29
-        }
+#[derive(Clone, Copy)]
+struct ColoresBoton {
+    tinta: gpui::Hsla,
+    reposo: gpui::Hsla,
+    encima: gpui::Hsla,
+    pulsado: gpui::Hsla,
 }
+
+impl ColoresBoton {
+    fn neutro(tema: Tema, reposo: gpui::Hsla, preferida: gpui::Hsla, minimo: f64) -> Self {
+        let encima = reposo.blend(tema.hov);
+        let pulsado = reposo.blend(tema.act);
+        let variante = tema.tx.blend(preferida.opacity(0.60));
+        Self {
+            tinta: tinta_legible(preferida, variante, &[reposo, encima, pulsado], minimo),
+            reposo,
+            encima,
+            pulsado,
+        }
+    }
+
+    fn acento(tema: Tema) -> Self {
+        let reposo = tema.win.blend(tema.blue);
+        let fondo = luminancia(reposo);
+        let tinta = tinta_legible(tema.on_accent, tema.on_accent, &[reposo], 4.5);
+        // Mueve el fondo en sentido contrario a la tinta para que pulsar
+        // y señalar sigan distinguiéndose sin reducir el contraste del glifo.
+        let extremo = if luminancia(reposo.blend(tinta)) < fondo {
+            gpui::white()
+        } else {
+            gpui::black()
+        };
+        Self {
+            tinta,
+            reposo,
+            encima: reposo.blend(extremo.opacity(0.10)),
+            pulsado: reposo.blend(extremo.opacity(0.20)),
+        }
+    }
+}
+
+fn tinta_legible(
+    preferida: gpui::Hsla,
+    alternativa: gpui::Hsla,
+    fondos: &[gpui::Hsla],
+    minimo: f64,
+) -> gpui::Hsla {
+    // Una sola tinta evita que el glifo cambie de color al pasar por estados
+    // que componen sus capas translúcidas sobre el fondo real del botón.
+    let peor_relacion = |tinta| {
+        fondos
+            .iter()
+            .map(|&fondo| contraste(luminancia(fondo), luminancia(fondo.blend(tinta))))
+            .fold(f64::INFINITY, f64::min)
+    };
+    if peor_relacion(preferida) >= minimo {
+        preferida
+    } else if peor_relacion(alternativa) >= minimo {
+        alternativa
+    } else if peor_relacion(gpui::black()) > peor_relacion(gpui::white()) {
+        gpui::black()
+    } else {
+        gpui::white()
+    }
+}
+
+fn luminancia(color: gpui::Hsla) -> f64 {
+    let gpui::Rgba { r, g, b, .. } = color.into();
+    let lineal = |canal: f32| {
+        let canal = f64::from(canal);
+        if canal <= 0.04045 {
+            canal / 12.92
+        } else {
+            ((canal + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b)
+}
+
+fn contraste(a: f64, b: f64) -> f64 {
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
 struct Ayuda(&'static str, Tema);
 impl Render for Ayuda {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
@@ -1858,10 +1926,10 @@ impl Render for Vista {
             },
         };
         let contenido = div()
-            .size_full()
+            .flex_1()
+            .min_h_0()
             .flex()
             .flex_col()
-            .when(!pantalla_completa, |d| d.pt(px(6.)))
             .children(self.error.as_ref().map(|e| {
                 div()
                     .p(px(12.))
@@ -1887,7 +1955,7 @@ impl Render for Vista {
                 |d, t| d.opacity(0.55 + 0.45 * t),
             ));
         let mut capas = Vec::new();
-        if !pantalla_completa || self.cabecera_visible {
+        if pantalla_completa && self.cabecera_visible {
             capas.push(self.barra(w, cx));
         }
         if let Some(m) = &self.menu {
@@ -1902,25 +1970,33 @@ impl Render for Vista {
         if let Some(t) = &self.toast {
             capas.push(toast::pintar(t, &tm).into_any_element());
         }
-        let marco = if pantalla_completa {
-            div()
-                .size_full()
-                .relative()
-                .bg(tm.bg)
-                .font_family(bookos_ui::FUENTE_UI)
-                .text_color(tm.tx)
-                .child(contenido)
-                .children(capas)
-        } else {
-            ventana::marco(&tm, w, None, None, contenido, capas)
-        };
-        marco
+        let con_borde = marco_propio(w);
+        div()
             .id("calculadora")
+            .tab_group()
+            .size_full()
+            .relative()
+            .flex()
+            .flex_col()
+            .font_family(bookos_ui::FUENTE_UI)
+            .bg(tm.win)
+            .text_color(tm.tx)
+            .overflow_hidden()
+            .when(con_borde, |d| {
+                d.rounded(px(20.))
+                    .border(px(GROSOR_MARCO))
+                    .border_color(tm.brd)
+            })
+            .when(!pantalla_completa, |d| d.child(self.barra(w, cx)))
+            .child(contenido)
+            .children(capas)
+            .when(con_borde, |d| d.child(ventana::asas()))
             .track_focus(&self.foco)
             .on_key_down(cx.listener(Self::teclado))
             .on_mouse_move(cx.listener(|v, e: &gpui::MouseMoveEvent, w, cx| {
                 if w.is_fullscreen() {
-                    let visible = e.position.y < px(if v.cabecera_visible { 42. } else { 14. });
+                    let visible =
+                        e.position.y < px(if v.cabecera_visible { ALTO_BARRA } else { 14. });
                     if visible != v.cabecera_visible {
                         v.cabecera_visible = visible;
                         cx.notify();
@@ -1932,7 +2008,61 @@ impl Render for Vista {
 
 #[cfg(test)]
 mod pruebas {
-    use super::tecla_calculadora;
+    use super::{ColoresBoton, contraste, luminancia, tecla_calculadora, tinta_legible};
+    use bookos_ui::Tema;
+
+    #[test]
+    fn igual_conserva_contraste_en_reposo_al_senalar_y_al_pulsar() {
+        let claro = Tema::claro();
+        let oscuro = Tema::oscuro();
+        let acento_claro = ColoresBoton::acento(claro);
+        assert_eq!(acento_claro.tinta, gpui::black());
+        assert_eq!(ColoresBoton::acento(oscuro).tinta, gpui::black());
+        let dinamico = Tema {
+            blue: gpui::rgb(0x8ED3E8).into(),
+            on_accent: gpui::rgb(0x003744).into(),
+            ..oscuro
+        };
+        assert_eq!(ColoresBoton::acento(dinamico).tinta, dinamico.on_accent);
+        let tinta_clara = Tema {
+            blue: gpui::rgb(0x276D81).into(),
+            on_accent: gpui::black(),
+            ..claro
+        };
+        assert_eq!(ColoresBoton::acento(tinta_clara).tinta, gpui::white());
+
+        for tema in [claro, oscuro, dinamico, tinta_clara] {
+            let acento = ColoresBoton::acento(tema);
+            for fondo in [acento.reposo, acento.encima, acento.pulsado] {
+                let relacion = contraste(luminancia(fondo), luminancia(fondo.blend(acento.tinta)));
+                assert!(relacion >= 4.5, "contraste del glifo {relacion:.2}:1");
+            }
+            assert_ne!(acento.reposo, acento.encima);
+            assert_ne!(acento.encima, acento.pulsado);
+        }
+    }
+
+    #[test]
+    fn las_teclas_y_los_iconos_conservan_contraste_en_sus_estados() {
+        for tema in [Tema::claro(), Tema::oscuro()] {
+            let operador = tema.card.blend(tema.blue.opacity(0.08));
+            for (fondo, tinta, minimo) in [
+                (tema.card, tema.tx, 4.5),
+                (operador, tema.blue, 4.5),
+                (tema.card, tema.red, 3.),
+                (tema.win, tema.tx.opacity(0.30), 3.),
+            ] {
+                let boton = ColoresBoton::neutro(tema, fondo, tinta, minimo);
+                for estado in [boton.reposo, boton.encima, boton.pulsado] {
+                    let relacion =
+                        contraste(luminancia(estado), luminancia(estado.blend(boton.tinta)));
+                    assert!(relacion >= minimo, "contraste del glifo {relacion:.2}:1");
+                }
+            }
+            let atenuada = tema.tx.opacity(0.30);
+            assert_ne!(tinta_legible(atenuada, tema.tx, &[tema.win], 3.), atenuada);
+        }
+    }
 
     #[test]
     fn intro_y_borrado_prevalecen_sobre_el_texto_del_metodo_de_entrada() {

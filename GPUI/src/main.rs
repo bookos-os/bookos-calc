@@ -30,7 +30,7 @@ fn main() {
             cx.bind_keys(entrada::atajos());
             let opciones = ventana::opciones(
                 APP_ID,
-                size(px(380.), px(620.)),
+                size(px(360.), px(580.)),
                 size(px(340.), px(560.)),
                 cx,
             );

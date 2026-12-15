@@ -15,7 +15,12 @@ enum Orden {
     #[serde(rename = "tecla")]
     Tecla { tecla: String },
     #[serde(rename = "clic")]
-    Clic { x: f32, y: f32 },
+    Clic {
+        x: f32,
+        y: f32,
+        #[serde(default)]
+        doble: bool,
+    },
     #[serde(rename = "mover")]
     Mover { x: f32, y: f32 },
     #[serde(rename = "rueda")]
@@ -93,8 +98,9 @@ pub fn escuchar(ventana: WindowHandle<Vista>, cx: &App) {
                             w.dispatch_keystroke(keystroke.clone(), cx);
                             w.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke }), cx);
                         }
-                        Orden::Clic { x, y } => {
+                        Orden::Clic { x, y, doble } => {
                             let position = point(px(x), px(y));
+                            let click_count = if doble { 2 } else { 1 };
                             w.dispatch_event(
                                 PlatformInput::MouseMove(MouseMoveEvent {
                                     position,
@@ -107,7 +113,7 @@ pub fn escuchar(ventana: WindowHandle<Vista>, cx: &App) {
                                 PlatformInput::MouseDown(MouseDownEvent {
                                     position,
                                     button: MouseButton::Left,
-                                    click_count: 1,
+                                    click_count,
                                     ..Default::default()
                                 }),
                                 cx,
@@ -116,7 +122,7 @@ pub fn escuchar(ventana: WindowHandle<Vista>, cx: &App) {
                                 PlatformInput::MouseUp(MouseUpEvent {
                                     position,
                                     button: MouseButton::Left,
-                                    click_count: 1,
+                                    click_count,
                                     ..Default::default()
                                 }),
                                 cx,
