@@ -1,6 +1,6 @@
 [package]
 name = "bookos-calc"
-version = "0.6.2"
+version = "0.7.0"
 description = "BookOS Calc"
 authors = ["BookOS"]
 edition = "2021"

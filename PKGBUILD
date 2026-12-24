@@ -1,5 +1,5 @@
 pkgname=bookos-calc
-pkgver=0.6.1
+pkgver=0.7.0
 pkgrel=1
 pkgdesc="Calculadora científica para BookOS"
 arch=('x86_64')
